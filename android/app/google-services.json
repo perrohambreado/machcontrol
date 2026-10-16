@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "838549514104",
+    "firebase_url": "https://machcontrol-31d1e-default-rtdb.firebaseio.com",
+    "project_id": "machcontrol-31d1e",
+    "storage_bucket": "machcontrol-31d1e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:838549514104:android:f07e6bda31dbc1398cca8d",
+        "android_client_info": {
+          "package_name": "com.example.machcontrol"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKIs-QKlRRwidkAd4L0PnjrC0hZhaqLE8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
