@@ -5,7 +5,7 @@ import '../models/reportmodel.dart';
 class ReportDetailModal extends StatelessWidget {
   final ReportModel report;
 
-  const ReportDetailModal({Key? key, required this.report}) : super(key: key);
+  const ReportDetailModal({super.key, required this.report});
 
   @override
   Widget build(BuildContext context) {

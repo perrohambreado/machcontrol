@@ -4,19 +4,17 @@ import 'package:machcontrol/screens/reporter/profiletab.dart';
 import 'package:machcontrol/screens/reporter/qrscannertab.dart';
 import 'package:machcontrol/screens/reporter/reporterhometab.dart';
 import 'package:machcontrol/screens/reporter/reporterreportstab.dart';
-import '../../services/reportservice.dart';
 
 class ReporterDashboard extends StatefulWidget {
   final AppUser user;
 
-  const ReporterDashboard({Key? key, required this.user}) : super(key: key);
+  const ReporterDashboard({super.key, required this.user});
 
   @override
   State<ReporterDashboard> createState() => _ReporterDashboardState();
 }
 
 class _ReporterDashboardState extends State<ReporterDashboard> {
-  final ReportService _reportService = ReportService();
 
   @override
   Widget build(BuildContext context) {

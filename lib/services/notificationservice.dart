@@ -21,7 +21,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  print('🔔 Mensaje en segundo plano: ${message.messageId}');
+  debugPrint('🔔 Mensaje en segundo plano: ${message.messageId}');
 
   if (message.notification == null && message.data.isNotEmpty) {
     await _showBackgroundNotification(message);
@@ -98,10 +98,10 @@ class NotificationService {
   Future<void> _requestPermissions() async {
     // Android 13+ notification permission
     if (Platform.isAndroid) {
-      final status = await Permission.notification.request();
+      await Permission.notification.request();
     }
 
-    NotificationSettings settings = await _firebaseMessaging.requestPermission(
+    await _firebaseMessaging.requestPermission(
       alert: true,
       announcement: false,
       badge: true,
@@ -171,7 +171,7 @@ class NotificationService {
         await _verifyChannelCreation();
 
       } catch (e) {
-        print('$e');
+        debugPrint('$e');
       }
     }
   }
@@ -195,9 +195,9 @@ class NotificationService {
         }
 
         if (newReportChannel != null) {
-          print('✅ Canal verificado: ${newReportChannel.id} - ${newReportChannel.name}');
+          debugPrint('✅ Canal verificado: ${newReportChannel.id} - ${newReportChannel.name}');
         } else {
-          print('❌ Canal no encontrado después de crearlo');
+          debugPrint('❌ Canal no encontrado después de crearlo');
         }
       }
     }
@@ -215,15 +215,15 @@ class NotificationService {
     // Handle notification tap when app is terminated
     RemoteMessage? initialMessage = await _firebaseMessaging.getInitialMessage();
     if (initialMessage != null) {
-      print('📱 Mensaje inicial (app terminated): ${initialMessage.messageId}');
+      debugPrint('📱 Mensaje inicial (app terminated): ${initialMessage.messageId}');
       _handleNotificationTap(initialMessage);
     }
   }
 
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
-    print('🔔 Mensaje en primer plano: ${message.messageId}');
-    print('📱 Título: ${message.notification?.title}');
-    print('📝 Cuerpo: ${message.notification?.body}');
+    debugPrint('🔔 Mensaje en primer plano: ${message.messageId}');
+    debugPrint('📱 Título: ${message.notification?.title}');
+    debugPrint('📝 Cuerpo: ${message.notification?.body}');
 
     // En iOS el sistema ya muestra el banner en primer plano
     // (setForegroundNotificationPresentationOptions), así que no lo duplicamos.
@@ -272,14 +272,14 @@ class NotificationService {
 
   void _onNotificationTapped(NotificationResponse notificationResponse) {
     final payload = notificationResponse.payload;
-    print('🔔 Notificación tocada: $payload');
+    debugPrint('🔔 Notificación tocada: $payload');
     if (payload != null) {
       _handleNotificationPayload(payload);
     }
   }
 
   void _handleNotificationTap(RemoteMessage message) {
-    print('🔔 Notificación FCM tocada: ${message.data}');
+    debugPrint('🔔 Notificación FCM tocada: ${message.data}');
     final payload = jsonEncode(message.data);
     _handleNotificationPayload(payload);
   }
@@ -289,11 +289,11 @@ class NotificationService {
       final data = jsonDecode(payload);
       final reportId = data is Map ? data['reportId'] : null;
       if (reportId is String && reportId.isNotEmpty) {
-        print('📱 Navegando al reporte: $reportId');
+        debugPrint('📱 Navegando al reporte: $reportId');
         _openReport(reportId);
       }
     } catch (e) {
-      print('❌ Error manejando payload: $e');
+      debugPrint('❌ Error manejando payload: $e');
     }
   }
 
@@ -318,7 +318,7 @@ class NotificationService {
     } catch (e) {
       // Por ejemplo, si aún no hay sesión iniciada; se reintenta después.
       _pendingReportId = reportId;
-      print('❌ No se pudo abrir el reporte $reportId: $e');
+      debugPrint('❌ No se pudo abrir el reporte $reportId: $e');
     }
   }
 
@@ -334,7 +334,7 @@ class NotificationService {
     try {
       final token = await _firebaseMessaging.getToken();
       if (token != null) {
-        print('📱 Token obtenido: ${token.substring(0, 20)}...');
+        debugPrint('📱 Token obtenido: ${token.substring(0, 20)}...');
 
         // Guardar token en el documento del usuario
         await _firestore.collection('users').doc(technicianId).update({
@@ -345,13 +345,13 @@ class NotificationService {
 
         await _firebaseMessaging.subscribeToTopic('new_reports');
 
-        print('✅ Técnico suscrito con token guardado en users/$technicianId');
+        debugPrint('✅ Técnico suscrito con token guardado en users/$technicianId');
 
       } else {
         throw Exception('No se pudo obtener el token FCM');
       }
     } catch (e) {
-      print('❌ Error suscribiendo a notificaciones: $e');
+      debugPrint('❌ Error suscribiendo a notificaciones: $e');
       rethrow;
     }
   }
@@ -364,9 +364,9 @@ class NotificationService {
 
       await _firebaseMessaging.unsubscribeFromTopic('new_reports');
 
-      print('✅ Técnico desuscrito de notificaciones');
+      debugPrint('✅ Técnico desuscrito de notificaciones');
     } catch (e) {
-      print('❌ Error desuscribiendo de notificaciones: $e');
+      debugPrint('❌ Error desuscribiendo de notificaciones: $e');
       rethrow;
     }
   }
@@ -398,15 +398,15 @@ class NotificationService {
       ).timeout(const Duration(seconds: 20));
 
       if (response.statusCode != 200) {
-        print('❌ Error al enviar notificación: ${response.statusCode}');
-        print('Respuesta: ${response.body}');
+        debugPrint('❌ Error al enviar notificación: ${response.statusCode}');
+        debugPrint('Respuesta: ${response.body}');
         return 'No se pudo avisar a los técnicos (error ${response.statusCode}).';
       }
 
       final result = jsonDecode(response.body);
       final sent = (result['successCount'] as num?)?.toInt() ?? 0;
       final total = (result['totalTokens'] as num?)?.toInt() ?? 0;
-      print('✅ Notificación enviada: $sent/$total técnicos');
+      debugPrint('✅ Notificación enviada: $sent/$total técnicos');
 
       if (total == 0) {
         return 'No hay técnicos con notificaciones activas. '
@@ -417,7 +417,7 @@ class NotificationService {
       }
       return null;
     } catch (e) {
-      print('❌ Error de red al enviar notificación: $e');
+      debugPrint('❌ Error de red al enviar notificación: $e');
       return 'No se pudo avisar a los técnicos (sin conexión con el servidor).';
     }
   }
@@ -428,7 +428,7 @@ class NotificationService {
 
   void listenForTokenRefresh(String technicianId) {
     _firebaseMessaging.onTokenRefresh.listen((String token) {
-      print('🔄 Token actualizado: ${token.substring(0, 20)}...');
+      debugPrint('🔄 Token actualizado: ${token.substring(0, 20)}...');
       _firestore.collection('users').doc(technicianId).update({
         'deviceToken': token,
         'lastTokenUpdate': FieldValue.serverTimestamp(),
@@ -439,33 +439,33 @@ class NotificationService {
 
   Future<void> checkNotificationStatus(String technicianId) async {
     try {
-      print('🔍 === VERIFICANDO ESTADO DE NOTIFICACIONES ===');
+      debugPrint('🔍 === VERIFICANDO ESTADO DE NOTIFICACIONES ===');
 
       final token = await getToken();
-      print('📱 Token actual: ${token?.substring(0, 20)}...');
+      debugPrint('📱 Token actual: ${token?.substring(0, 20)}...');
 
       final userDoc = await _firestore.collection('users').doc(technicianId).get();
       if (userDoc.exists) {
         final data = userDoc.data();
         final savedToken = data?['deviceToken'];
-        print('💾 Token guardado: ${savedToken?.substring(0, 20) ?? 'No guardado'}...');
-        print('🔄 Tokens coinciden: ${token == savedToken}');
+        debugPrint('💾 Token guardado: ${savedToken?.substring(0, 20) ?? 'No guardado'}...');
+        debugPrint('🔄 Tokens coinciden: ${token == savedToken}');
       }
 
       // Verificar permisos
       final notificationStatus = await Permission.notification.status;
-      print('📱 Permiso notificaciones: $notificationStatus');
+      debugPrint('📱 Permiso notificaciones: $notificationStatus');
 
       await debugNewReportChannel();
 
-      print('🔍 === FIN VERIFICACIÓN ===');
+      debugPrint('🔍 === FIN VERIFICACIÓN ===');
     } catch (e) {
-      print('❌ Error verificando estado: $e');
+      debugPrint('❌ Error verificando estado: $e');
     }
   }
 
   Future<void> debugNewReportChannel() async {
-    print('🔍 === DEBUG CANAL NEW_REPORT ===');
+    debugPrint('🔍 === DEBUG CANAL NEW_REPORT ===');
 
     final androidImplementation = _localNotifications
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -474,7 +474,7 @@ class NotificationService {
       final channels = await androidImplementation.getNotificationChannels();
 
       if (channels != null) {
-        print('📺 Total de canales: ${channels.length}');
+        debugPrint('📺 Total de canales: ${channels.length}');
 
         AndroidNotificationChannel? newReportChannel;
 
@@ -487,12 +487,12 @@ class NotificationService {
         }
 
         if (newReportChannel != null) {
-          print('✅ Canal encontrado:');
-          print('   ID: ${newReportChannel.id}');
-          print('   Nombre: ${newReportChannel.name}');
-          print('   Importancia: ${newReportChannel.importance}');
+          debugPrint('✅ Canal encontrado:');
+          debugPrint('   ID: ${newReportChannel.id}');
+          debugPrint('   Nombre: ${newReportChannel.name}');
+          debugPrint('   Importancia: ${newReportChannel.importance}');
         } else {
-          print('❌ Canal "new_report" NO encontrado');
+          debugPrint('❌ Canal "new_report" NO encontrado');
         }
       }
     }

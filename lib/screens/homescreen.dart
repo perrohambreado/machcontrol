@@ -1,13 +1,11 @@
 import 'package:flutter/cupertino.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import '../models/authentication.dart';
-import 'package:machcontrol/firebase_options.dart';
 
 class HomeScreen extends StatelessWidget {
   final AppUser user;
 
-  const HomeScreen({Key? key, required this.user}) : super(key: key);
+  const HomeScreen({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {

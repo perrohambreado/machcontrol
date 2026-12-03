@@ -6,35 +6,34 @@ import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
 import 'models/authentication.dart';
-import 'screens/authwrapper.dart';
 import 'services/notificationservice.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  print('🚀 Inicializando aplicación...');
+  debugPrint('🚀 Inicializando aplicación...');
 
   try {
     // 1. Inicializar Firebase PRIMERO
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    print('✅ Firebase inicializado');
+    debugPrint('✅ Firebase inicializado');
 
     // 2. Registrar el handler de background ANTES de inicializar el servicio
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    print('✅ Background handler registrado');
+    debugPrint('✅ Background handler registrado');
 
     // 3. Inicializar el servicio de notificaciones
     await NotificationService().initialize();
-    print('✅ Servicio de notificaciones inicializado');
+    debugPrint('✅ Servicio de notificaciones inicializado');
 
     // 4. Verificar token inicial
     final token = await FirebaseMessaging.instance.getToken();
-    print('📱 Token inicial: ${token?.substring(0, 20) ?? 'NO TOKEN'}...');
+    debugPrint('📱 Token inicial: ${token?.substring(0, 20) ?? 'NO TOKEN'}...');
 
   } catch (e) {
-    print('❌ Error durante la inicialización: $e');
+    debugPrint('❌ Error durante la inicialización: $e');
   }
 
   runApp(

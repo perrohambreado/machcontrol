@@ -13,10 +13,10 @@ class TechnicianHomeTab extends StatefulWidget {
   final VoidCallback? onNavigateToReports;
 
   const TechnicianHomeTab({
-    Key? key,
+    super.key,
     required this.user,
     this.onNavigateToReports,
-  }) : super(key: key);
+  });
 
   @override
   State<TechnicianHomeTab> createState() => _TechnicianHomeTabState();
@@ -28,7 +28,6 @@ class _TechnicianHomeTabState extends State<TechnicianHomeTab> {
   List<ReportModel> _openReports = [];
   List<ReportModel> _myActiveReports = [];
   bool _isLoading = true;
-  bool _isNotificationsSubscribed = false; // Estado de suscripción
 
   @override
   void initState() {
@@ -40,7 +39,7 @@ class _TechnicianHomeTabState extends State<TechnicianHomeTab> {
   // NUEVO: Método para inicializar notificaciones
   Future<void> _initializeNotifications() async {
     try {
-      print('🚀 Inicializando notificaciones para técnico: ${widget.user.uid}');
+      debugPrint('🚀 Inicializando notificaciones para técnico: ${widget.user.uid}');
 
       // 1. Verificar estado actual
       await _notificationService.checkNotificationStatus(widget.user.uid);
@@ -51,17 +50,10 @@ class _TechnicianHomeTabState extends State<TechnicianHomeTab> {
       // 3. Activar listener para refresh del token
       _notificationService.listenForTokenRefresh(widget.user.uid);
 
-      setState(() {
-        _isNotificationsSubscribed = true;
-      });
-
-      print('✅ Notificaciones inicializadas correctamente');
+      debugPrint('✅ Notificaciones inicializadas correctamente');
 
     } catch (e) {
-      print('❌ Error inicializando notificaciones: $e');
-      setState(() {
-        _isNotificationsSubscribed = false;
-      });
+      debugPrint('❌ Error inicializando notificaciones: $e');
     }
   }
 
@@ -97,46 +89,19 @@ class _TechnicianHomeTabState extends State<TechnicianHomeTab> {
     }
   }
 
-  // NUEVO: Método para toggle de notificaciones
-  Future<void> _toggleNotifications() async {
-    try {
-      if (_isNotificationsSubscribed) {
-        await _notificationService.unsubscribeTechnicianFromNotifications(widget.user.uid);
-        setState(() => _isNotificationsSubscribed = false);
-        _showMessage('Notificaciones desactivadas');
-      } else {
-        await _notificationService.subscribeTechnicianToNotifications(widget.user.uid);
-        _notificationService.listenForTokenRefresh(widget.user.uid);
-        setState(() => _isNotificationsSubscribed = true);
-        _showMessage('Notificaciones activadas');
-      }
-    } catch (e) {
-      _showMessage('Error: $e');
-    }
-  }
-
-  Future<void> _debugNotifications() async {
-    try {
-      await _notificationService.checkNotificationStatus(widget.user.uid);
-      _showMessage('Ver consola para detalles de debug');
-    } catch (e) {
-      _showMessage('Error en debug: $e');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
-        middle: Text('Hola, ${widget.user.displayName ?? 'Técnico'}'),
+        middle: Text('Hola, ${widget.user.displayName}'),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(width: 12),
             CupertinoButton(
               padding: EdgeInsets.zero,
-              child: const Icon(CupertinoIcons.refresh),
               onPressed: _loadDashboardData,
+              child: const Icon(CupertinoIcons.refresh),
             ),
           ],
         ),
@@ -161,22 +126,6 @@ class _TechnicianHomeTabState extends State<TechnicianHomeTab> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  void _showMessage(String message) {
-    showCupertinoDialog(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: const Text('Notificaciones'),
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('OK'),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ],
       ),
     );
   }
@@ -209,7 +158,7 @@ class _TechnicianHomeTabState extends State<TechnicianHomeTab> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color),
       ),
@@ -532,10 +481,10 @@ class RefreshControl extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   const RefreshControl({
-    Key? key,
+    super.key,
     required this.child,
     required this.onRefresh,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

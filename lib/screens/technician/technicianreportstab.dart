@@ -8,7 +8,7 @@ import 'completereportscreen.dart';
 class TechnicianReportsTab extends StatelessWidget {
   final AppUser user;
 
-  const TechnicianReportsTab({Key? key, required this.user}) : super(key: key);
+  const TechnicianReportsTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
@@ -151,9 +151,9 @@ class TechnicianReportsTab extends StatelessWidget {
 
   Color _getCardBackgroundColor(ReportModel report) {
     if (report.technicianId == user.uid) {
-      return CupertinoColors.activeBlue.withOpacity(0.1);
+      return CupertinoColors.activeBlue.withValues(alpha: 0.1);
     } else if (report.maquinaDetenida && report.status == ReportStatus.open) {
-      return CupertinoColors.systemRed.withOpacity(0.1);
+      return CupertinoColors.systemRed.withValues(alpha: 0.1);
     } else {
       return CupertinoColors.systemGrey6;
     }
@@ -185,7 +185,7 @@ class TechnicianReportsTab extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -204,7 +204,7 @@ class TechnicianReportsTab extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: CupertinoColors.systemGreen.withOpacity(0.2),
+          color: CupertinoColors.systemGreen.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(4),
         ),
         child: const Text(
@@ -220,7 +220,7 @@ class TechnicianReportsTab extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: CupertinoColors.activeBlue.withOpacity(0.2),
+          color: CupertinoColors.activeBlue.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(4),
         ),
         child: const Text(
@@ -276,7 +276,7 @@ class TechnicianReportsTab extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: CupertinoColors.systemRed.withOpacity(0.1),
+                  color: CupertinoColors.systemRed.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Row(
@@ -333,7 +333,7 @@ class TechnicianReportsTab extends StatelessWidget {
       await ReportService().assignReportToTechnician(
         reportId: report.id,
         technicianId: user.uid,
-        technicianName: user.displayName ?? 'Técnico',
+        technicianName: user.displayName,
       );
 
       if (context.mounted) {
@@ -341,7 +341,7 @@ class TechnicianReportsTab extends StatelessWidget {
 
         final updatedReport = report.copyWith(
           technicianId: user.uid,
-          technicianName: user.displayName ?? 'Técnico',
+          technicianName: user.displayName,
           status: ReportStatus.inProgress,
         );
 

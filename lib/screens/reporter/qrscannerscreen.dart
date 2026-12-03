@@ -7,7 +7,7 @@ import 'createreportscreen.dart';
 class QRScannerScreen extends StatefulWidget {
   final AppUser user;
 
-  const QRScannerScreen({Key? key, required this.user}) : super(key: key);
+  const QRScannerScreen({super.key, required this.user});
 
   @override
   State<QRScannerScreen> createState() => _QRScannerScreenState();
@@ -19,12 +19,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   bool isScanning = true;
   bool flashOn = false;
   bool isProcessing = false; // Add this to prevent multiple scans
-
-  @override
-  void dispose() {
-    controller?.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +90,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
           // Loading overlay
           if (isProcessing)
             Container(
-              color: CupertinoColors.black.withOpacity(0.3),
+              color: CupertinoColors.black.withValues(alpha: 0.3),
               child: const Center(
                 child: CupertinoActivityIndicator(
                   radius: 20,
@@ -127,12 +121,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       setState(() {
         flashOn = !flashOn;
       });
-    }
-  }
-
-  void _flipCamera() async {
-    if (controller != null) {
-      await controller!.flipCamera();
     }
   }
 

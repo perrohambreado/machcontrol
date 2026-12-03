@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 class AdminHomeTab extends StatefulWidget {
   final AppUser user;
 
-  const AdminHomeTab({Key? key, required this.user}) : super(key: key);
+  const AdminHomeTab({super.key, required this.user});
 
   @override
   State<AdminHomeTab> createState() => _AdminHomeTabState();
@@ -17,7 +17,7 @@ class AdminHomeTab extends StatefulWidget {
 class _AdminHomeTabState extends State<AdminHomeTab> {
   final ReportService _reportService = ReportService();
   List<ReportModel> _allReports = [];
-  List<AppUser> _allUsers = [];
+  final List<AppUser> _allUsers = [];
   Map<String, dynamic> _kpiData = {};
   bool _isLoading = true;
 
@@ -35,6 +35,7 @@ class _AdminHomeTabState extends State<AdminHomeTab> {
       final reports = await _reportService.getAllReports();
 
       // Get users from AuthService
+      if (!mounted) return;
       final authService = Provider.of<AuthService>(context, listen: false);
       final users = await _getAllUsers(authService);
 
@@ -80,9 +81,9 @@ class _AdminHomeTabState extends State<AdminHomeTab> {
     final completedReports = reports.where((r) => r.status == ReportStatus.completed && r.horaInicio != null && r.horaFinalizacion != null).toList();
     double avgResolutionTime = 0;
     if (completedReports.isNotEmpty) {
-      final totalMinutes = completedReports.fold<int>(0, (sum, report) {
+      final totalMinutes = completedReports.fold<int>(0, (total, report) {
         final duration = report.horaFinalizacion!.difference(report.horaInicio!);
-        return sum + duration.inMinutes;
+        return total + duration.inMinutes;
       });
       avgResolutionTime = totalMinutes / completedReports.length;
     }
@@ -129,11 +130,11 @@ class _AdminHomeTabState extends State<AdminHomeTab> {
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
-        middle: Text('Dashboard - ${widget.user.displayName ?? 'Administrador'}'),
+        middle: Text('Dashboard - ${widget.user.displayName}'),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
-          child: const Icon(CupertinoIcons.refresh),
           onPressed: _loadDashboardData,
+          child: const Icon(CupertinoIcons.refresh),
         ),
       ),
       child: SafeArea(
@@ -224,7 +225,7 @@ class _AdminHomeTabState extends State<AdminHomeTab> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color),
       ),
@@ -302,7 +303,7 @@ class _AdminHomeTabState extends State<AdminHomeTab> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color, size: 24),
@@ -393,7 +394,7 @@ class _AdminHomeTabState extends State<AdminHomeTab> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: _getStatusColor(report.status).withOpacity(0.1),
+              color: _getStatusColor(report.status).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -520,10 +521,10 @@ class RefreshControl extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   const RefreshControl({
-    Key? key,
+    super.key,
     required this.child,
     required this.onRefresh,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

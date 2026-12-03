@@ -9,7 +9,7 @@ import '../../widgets/reportdetailmodal.dart';
 class AdminMachinesTab extends StatelessWidget {
   final AppUser user;
 
-  const AdminMachinesTab({Key? key, required this.user}) : super(key: key);
+  const AdminMachinesTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
@@ -231,9 +231,9 @@ class AdminMachinesTab extends StatelessWidget {
 
   Color _getMachineCardColor(MachineModel machine, bool hasCriticalReports) {
     if (hasCriticalReports) {
-      return CupertinoColors.systemRed.withOpacity(0.1);
+      return CupertinoColors.systemRed.withValues(alpha: 0.1);
     } else if (!machine.isActive) {
-      return CupertinoColors.systemGrey.withOpacity(0.1);
+      return CupertinoColors.systemGrey.withValues(alpha: 0.1);
     } else {
       return CupertinoColors.systemGrey6;
     }
@@ -257,10 +257,10 @@ class MachineReportsScreen extends StatefulWidget {
   final List<ReportModel> reports;
 
   const MachineReportsScreen({
-    Key? key,
+    super.key,
     required this.machine,
     required this.reports,
-  }) : super(key: key);
+  });
 
   @override
   State<MachineReportsScreen> createState() => _MachineReportsScreenState();
@@ -362,6 +362,7 @@ class _MachineReportsScreenState extends State<MachineReportsScreen> {
             children: [
               CupertinoButton(
                 padding: EdgeInsets.zero,
+                onPressed: _showDatePicker,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -375,7 +376,6 @@ class _MachineReportsScreenState extends State<MachineReportsScreen> {
                     ),
                   ],
                 ),
-                onPressed: _showDatePicker,
               ),
               const Spacer(),
               if (_selectedDate != null)
@@ -566,7 +566,7 @@ class _MachineReportsScreenState extends State<MachineReportsScreen> {
               if (hasAssignedTechnician) ...[
                 const SizedBox(height: 2),
                 Text(
-                  'Técnico: ${report.atendio! ?? 'Técnico'}',
+                  'Técnico: ${report.atendio ?? 'Técnico'}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: CupertinoColors.activeBlue,
@@ -605,11 +605,11 @@ class _MachineReportsScreenState extends State<MachineReportsScreen> {
 
   Color _getReportCardColor(ReportModel report) {
     if (report.status == ReportStatus.completed) {
-      return CupertinoColors.systemGreen.withOpacity(0.1);
+      return CupertinoColors.systemGreen.withValues(alpha: 0.1);
     } else if (report.maquinaDetenida && report.status != ReportStatus.completed) {
-      return CupertinoColors.systemRed.withOpacity(0.1);
+      return CupertinoColors.systemRed.withValues(alpha: 0.1);
     } else if (report.status == ReportStatus.inProgress) {
-      return CupertinoColors.activeBlue.withOpacity(0.1);
+      return CupertinoColors.activeBlue.withValues(alpha: 0.1);
     } else {
       return CupertinoColors.systemGrey6;
     }
@@ -641,7 +641,7 @@ class _MachineReportsScreenState extends State<MachineReportsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(

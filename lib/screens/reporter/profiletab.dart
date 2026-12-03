@@ -1,14 +1,12 @@
-import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:machcontrol/models/authentication.dart';
 import 'package:provider/provider.dart';
 
 class ProfileTab extends StatelessWidget {
   final AppUser user;
 
-  const ProfileTab({Key? key, required this.user}) : super(key: key);
+  const ProfileTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +59,7 @@ class ProfileTab extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: CupertinoColors.activeBlue.withOpacity(0.1),
+                  color: CupertinoColors.activeBlue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(

@@ -9,10 +9,10 @@ class CreateReportScreen extends StatefulWidget {
   final Map<String, dynamic> machineData;
 
   const CreateReportScreen({
-    Key? key,
+    super.key,
     required this.user,
     required this.machineData,
-  }) : super(key: key);
+  });
 
   @override
   State<CreateReportScreen> createState() => _CreateReportScreenState();
