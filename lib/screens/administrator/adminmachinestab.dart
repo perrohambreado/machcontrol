@@ -99,33 +99,24 @@ class AdminMachinesTab extends StatelessWidget {
         child: CupertinoListTile(
           backgroundColor: _getMachineCardColor(machine, criticalReports > 0),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+          // El chip va junto al nombre, centrado en la misma línea, en vez de
+          // pegado arriba a la derecha junto al contador.
           title: Row(
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
                   machine.name,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
                   ),
                 ),
               ),
-              if (criticalReports > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: CupertinoColors.systemRed,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    'CRÍTICO',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: CupertinoColors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+              if (criticalReports > 0) ...[
+                const SizedBox(width: 8),
+                _buildCriticalChip(),
+              ],
             ],
           ),
           subtitle: Column(
@@ -200,6 +191,35 @@ class AdminMachinesTab extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCriticalChip() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: CupertinoColors.systemRed,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            CupertinoIcons.exclamationmark_triangle_fill,
+            size: 11,
+            color: CupertinoColors.white,
+          ),
+          SizedBox(width: 4),
+          Text(
+            'CRÍTICO',
+            style: TextStyle(
+              fontSize: 11,
+              color: CupertinoColors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -2,6 +2,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:machcontrol/models/authentication.dart';
 import 'package:provider/provider.dart';
+import 'package:machcontrol/widgets/aboutappdialog.dart';
 
 class ProfileTab extends StatelessWidget {
   final AppUser user;
@@ -76,7 +77,7 @@ class ProfileTab extends StatelessWidget {
                 icon: CupertinoIcons.info,
                 title: 'Acerca de',
                 onTap: () {
-                  _showAboutDialog(context);
+                  showAboutAppDialog(context);
                 },
               ),
               const Spacer(),
@@ -118,24 +119,6 @@ class ProfileTab extends StatelessWidget {
           color: CupertinoColors.systemGrey,
         ),
         onTap: onTap,
-      ),
-    );
-  }
-
-  void _showAboutDialog(BuildContext context) {
-    showCupertinoDialog(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: const Text('Acerca de'),
-        content: const Text(
-          'Sistema de Reportes de Mantenimiento\nVersión 1.0.0\n\nDesarrollado para el control y seguimiento de fallas en maquinaria.',
-        ),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('OK'),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ],
       ),
     );
   }

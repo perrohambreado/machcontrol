@@ -363,12 +363,31 @@ class _TechnicianHomeTabState extends State<TechnicianHomeTab> {
             ),
           ],
           const SizedBox(height: 12),
-          CupertinoButton(
-            padding: EdgeInsets.zero,
-            color: CupertinoColors.systemBlue,
-            borderRadius: BorderRadius.circular(8),
-            child: const Text('Tomar Reporte'),
-            onPressed: () => _claimReport(report),
+          SizedBox(
+            width: double.infinity,
+            child: CupertinoButton(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              color: CupertinoColors.systemBlue,
+              borderRadius: BorderRadius.circular(8),
+              onPressed: () => _claimReport(report),
+              // El color del texto va explícito: con `color` CupertinoButton
+              // pinta el texto con el color primario (azul sobre azul).
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(CupertinoIcons.hand_raised_fill, size: 18, color: CupertinoColors.white),
+                  SizedBox(width: 8),
+                  Text(
+                    'Tomar reporte',
+                    style: TextStyle(
+                      color: CupertinoColors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

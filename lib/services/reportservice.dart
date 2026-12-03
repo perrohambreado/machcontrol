@@ -39,9 +39,16 @@ class ReportService {
       await _firestore.collection('reports').doc(reportId).set(report.toMap());
 
       // Send notification to technicians about the new report
+      // El backend arma el mismo texto; se manda también desde aquí por si
+      // el backend desplegado todavía es la versión anterior.
+      final machineName = apoyoEnLinea.trim().isEmpty ? 'Máquina sin nombre' : apoyoEnLinea.trim();
+      final status = maquinaDetenida ? 'Máquina detenida' : 'No crítico';
+      final failure = tipoFalla.trim();
       final notificationWarning = await _notificationService.sendNewReportNotification(
-        title: 'Nuevo Reporte',
-        body: 'Se ha creado un nuevo reporte',
+        title: maquinaDetenida ? '🔴 CRÍTICO: $machineName detenida' : 'Nuevo reporte: $machineName',
+        body: failure.isEmpty
+            ? '$status. Toca para ver el reporte.'
+            : '$failure · $status. Toca para ver el reporte.',
         reportId: reportId,
         reportType: tipoFalla,
         machine: apoyoEnLinea,
