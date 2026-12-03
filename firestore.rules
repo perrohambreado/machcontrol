@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// Reglas de Firestore para MachControl.
+// Roles (campo `role` en users/{uid}): administrator, technician, reporter.
+// La Cloud Function usa el Admin SDK y no pasa por estas reglas.
+//
+// Desplegar con:  firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funciones de apoyo ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myProfilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    // Perfil del usuario que hace la petición (solo si existe).
+    function me() {
+      return get(myProfilePath()).data;
+    }
+
+    // Usuario con sesión, con perfil y sin desactivar.
+    function isActiveUser() {
+      return signedIn()
+        && exists(myProfilePath())
+        && me().get('isActive', true) != false;
+    }
+
+    function hasRole(role) {
+      return isActiveUser() && me().get('role', '') == role;
+    }
+
+    function isAdmin() {
+      return hasRole('administrator');
+    }
+
+    function isTechnician() {
+      return hasRole('technician');
+    }
+
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ---------- users ----------
+    match /users/{userId} {
+      // Cada quien lee su perfil; los admins leen todos (pestaña Usuarios).
+      allow read: if (signedIn() && request.auth.uid == userId) || isAdmin();
+
+      // Solo los admins crean, editan (rol, activo, etc.) y borran perfiles.
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        // El propio usuario solo puede tocar campos inofensivos:
+        // último acceso y datos del token de notificaciones.
+        // Nunca `role`, `isActive`, `email`, ni nada más.
+        || (signedIn() && request.auth.uid == userId
+            && changedOnly(['lastLoginAt', 'deviceToken', 'lastTokenUpdate', 'platform']));
+    }
+
+    // ---------- machines ----------
+    match /machines/{machineId} {
+      // Todos los usuarios activos leen máquinas (QR, formularios, panel).
+      allow read: if isActiveUser();
+      // Solo admins las crean, editan o borran.
+      allow write: if isAdmin();
+    }
+
+    // ---------- reports ----------
+    match /reports/{reportId} {
+      // Admins y técnicos ven todos; el reportero solo los suyos.
+      allow read: if isAdmin()
+        || isTechnician()
+        || (isActiveUser() && resource.data.reporterId == request.auth.uid);
+
+      // Cualquier usuario activo crea un reporte a su nombre, abierto y sin técnico.
+      allow create: if isActiveUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.id == reportId
+        && request.resource.data.status == 'open'
+        && request.resource.data.get('technicianId', null) == null;
+
+      allow update: if isAdmin()
+        // Técnico toma un reporte abierto (se lo asigna a sí mismo).
+        || (isTechnician()
+            && resource.data.status == 'open'
+            && request.resource.data.status == 'inProgress'
+            && request.resource.data.technicianId == request.auth.uid
+            && changedOnly(['status', 'technicianId', 'technicianName', 'horaInicio', 'updatedAt']))
+        // Técnico completa un reporte que es suyo.
+        || (isTechnician()
+            && resource.data.technicianId == request.auth.uid
+            && resource.data.status == 'inProgress'
+            && request.resource.data.status == 'completed'
+            && changedOnly(['status', 'tipoFalla', 'descripcionTrabajo', 'horaFinalizacion',
+                            'tiempoMuerto', 'atendio', 'updatedAt']));
+
+      allow delete: if isAdmin();
+    }
+  }
+}
