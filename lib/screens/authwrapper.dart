@@ -1,15 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:machcontrol/screens/reporter/reporterdashboard.dart';
-import 'package:machcontrol/screens/reporter/reporterhometab.dart';
 import 'package:machcontrol/screens/technician/techniciandashboard.dart';
 import 'package:provider/provider.dart';
 import '../models/authentication.dart';
 import '../screens/signinscreen.dart';
 import 'administrator/admindashboard.dart';
-import 'homescreen.dart';
 
 class AuthWrapper extends StatefulWidget {
-  const AuthWrapper({Key? key}) : super(key: key);
+  const AuthWrapper({super.key});
 
   @override
   State<AuthWrapper> createState() => _AuthWrapperState();
@@ -29,8 +27,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
       // Add a small delay to ensure Firebase is fully initialized
       await Future.delayed(const Duration(milliseconds: 500));
 
-      // Force refresh the auth state
-      final authService = context.read<AuthService>();
       if (mounted) {
         setState(() {
           _initError = null;
@@ -136,7 +132,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
           final user = authService.currentUser!;
 
           // Debug print to verify navigation
-          print('Usuario logueado: ${user.email}, Rol: ${user.role}');
+          debugPrint('Usuario logueado: ${user.email}, Rol: ${user.role}');
 
           switch (user.role) {
             case UserRole.reporter:
@@ -146,10 +142,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
             case UserRole.administrator:
             // Implementar cuando esté listo
               return AdminDashboard(user: user);
-            default:
-            // Fallback en caso de rol desconocido
-              print('Rol desconocido: ${user.role}');
-              return const SignInScreen();
           }
         } else {
           return const SignInScreen();

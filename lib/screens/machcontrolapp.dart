@@ -5,7 +5,7 @@ import '../services/notificationservice.dart';
 import 'authwrapper.dart';
 
 class MachControlApp extends StatelessWidget {
-  const MachControlApp({Key? key}) : super(key: key);
+  const MachControlApp({super.key});
 
   @override
   Widget build(BuildContext context) {

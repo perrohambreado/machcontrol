@@ -4,19 +4,17 @@ import 'package:machcontrol/screens/technician/profiletab.dart';
 import 'package:machcontrol/screens/technician/technicianhometab.dart';
 import 'package:machcontrol/screens/technician/technicianreportstab.dart';
 import '../../services/notificationservice.dart';
-import '../../services/reportservice.dart';
 
 class TechnicianDashboard extends StatefulWidget {
   final AppUser user;
 
-  const TechnicianDashboard({Key? key, required this.user}) : super(key: key);
+  const TechnicianDashboard({super.key, required this.user});
 
   @override
   State<TechnicianDashboard> createState() => _TechnicianDashboardState();
 }
 
 class _TechnicianDashboardState extends State<TechnicianDashboard> {
-  final ReportService _reportService = ReportService();
 
   @override
   void initState() {

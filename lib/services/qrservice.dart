@@ -1,5 +1,5 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
 import '../models/machinemodel.dart';
 
 class QRService {
@@ -29,7 +29,7 @@ class QRService {
 
       return null;
     } catch (e) {
-      print('Error validating QR code: $e');
+      debugPrint('Error validating QR code: $e');
       return null;
     }
   }

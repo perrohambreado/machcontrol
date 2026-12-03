@@ -9,10 +9,10 @@ class CompleteReportScreen extends StatefulWidget {
   final ReportModel report;
 
   const CompleteReportScreen({
-    Key? key,
+    super.key,
     required this.user,
     required this.report,
-  }) : super(key: key);
+  });
 
   @override
   State<CompleteReportScreen> createState() => _CompleteReportScreenState();
@@ -46,7 +46,7 @@ class _CompleteReportScreenState extends State<CompleteReportScreen> {
     selectedTipoFalla = widget.report.tipoFalla;
     maquinaDetenidaConfirmacion = widget.report.maquinaDetenida;
 
-    _atendioController.text = widget.user.displayName ?? '';
+    _atendioController.text = widget.user.displayName;
 
     _descripcionFocusNode.addListener(() {
       setState(() {
@@ -85,7 +85,7 @@ class _CompleteReportScreenState extends State<CompleteReportScreen> {
         }
       }
     } catch (e) {
-      print('Error loading machine data: $e');
+      debugPrint('Error loading machine data: $e');
     } finally {
       setState(() {
         isLoadingMachineData = false;

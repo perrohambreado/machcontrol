@@ -5,7 +5,7 @@ import '../models/authentication.dart';
 import 'package:provider/provider.dart';
 
 class TechnicianNotificationManager extends StatefulWidget {
-  const TechnicianNotificationManager({Key? key}) : super(key: key);
+  const TechnicianNotificationManager({super.key});
 
   @override
   State<TechnicianNotificationManager> createState() => _TechnicianNotificationManagerState();
@@ -32,7 +32,7 @@ class _TechnicianNotificationManagerState extends State<TechnicianNotificationMa
       // For now, we'll assume they need to subscribe manually
       setState(() => _isSubscribed = _currentToken != null);
     } catch (e) {
-      print('Error checking subscription status: $e');
+      debugPrint('Error checking subscription status: $e');
     } finally {
       setState(() => _isLoading = false);
     }
@@ -50,6 +50,7 @@ class _TechnicianNotificationManagerState extends State<TechnicianNotificationMa
       if (_isSubscribed) {
         await _notificationService.unsubscribeTechnicianFromNotifications(user.uid);
         setState(() => _isSubscribed = false);
+        if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -61,6 +62,7 @@ class _TechnicianNotificationManagerState extends State<TechnicianNotificationMa
         await _notificationService.subscribeTechnicianToNotifications(user.uid);
         _notificationService.listenForTokenRefresh(user.uid);
         setState(() => _isSubscribed = true);
+        if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -70,6 +72,7 @@ class _TechnicianNotificationManagerState extends State<TechnicianNotificationMa
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: $e'),
@@ -77,7 +80,7 @@ class _TechnicianNotificationManagerState extends State<TechnicianNotificationMa
         ),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

@@ -5,7 +5,7 @@ import 'package:machcontrol/screens/reporter/qrscannerscreen.dart';
 class QRScannerTab extends StatelessWidget {
   final AppUser user;
 
-  const QRScannerTab({Key? key, required this.user}) : super(key: key);
+  const QRScannerTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {

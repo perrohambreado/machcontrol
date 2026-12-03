@@ -7,7 +7,7 @@ import '../../widgets/reportdetailmodal.dart';
 class AdminReportsTab extends StatelessWidget {
   final AppUser user;
 
-  const AdminReportsTab({Key? key, required this.user}) : super(key: key);
+  const AdminReportsTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +161,7 @@ class AdminReportsTab extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: CupertinoColors.systemRed.withOpacity(0.2),
+                    color: CupertinoColors.systemRed.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: const Text(
@@ -190,13 +190,13 @@ class AdminReportsTab extends StatelessWidget {
   Color _getCardBackgroundColor(ReportModel report) {
     // Color coding for different report states
     if (report.status == ReportStatus.completed) {
-      return CupertinoColors.systemGreen.withOpacity(0.1);
+      return CupertinoColors.systemGreen.withValues(alpha: 0.1);
     } else if (report.maquinaDetenida && report.status == ReportStatus.open) {
-      return CupertinoColors.systemRed.withOpacity(0.1);
+      return CupertinoColors.systemRed.withValues(alpha: 0.1);
     } else if (report.status == ReportStatus.inProgress) {
-      return CupertinoColors.activeBlue.withOpacity(0.1);
+      return CupertinoColors.activeBlue.withValues(alpha: 0.1);
     } else if (report.status == ReportStatus.cancelled) {
-      return CupertinoColors.systemGrey.withOpacity(0.1);
+      return CupertinoColors.systemGrey.withValues(alpha: 0.1);
     } else {
       return CupertinoColors.systemGrey6;
     }
@@ -228,7 +228,7 @@ class AdminReportsTab extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(

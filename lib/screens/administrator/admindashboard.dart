@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:machcontrol/models/authentication.dart';
-import '../../services/reportservice.dart';
 import '../administrator/profiletab.dart';
 import 'package:machcontrol/screens/administrator/adminhometab.dart';
 import 'package:machcontrol/screens/administrator/adminmachinestab.dart';
@@ -10,14 +9,13 @@ import 'package:machcontrol/screens/administrator/adminuserstab.dart';
 class AdminDashboard extends StatefulWidget {
   final AppUser user;
 
-  const AdminDashboard({Key? key, required this.user}) : super(key: key);
+  const AdminDashboard({super.key, required this.user});
 
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
-  final ReportService _reportService = ReportService();
 
   @override
   Widget build(BuildContext context) {

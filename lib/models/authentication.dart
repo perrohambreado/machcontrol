@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -112,36 +113,83 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<bool> createUser(String email, String password, String displayName, UserRole role) async {
+  /// Crea un usuario nuevo (Auth + perfil en Firestore) sin cerrar la sesión
+  /// del administrador.
+  ///
+  /// `createUserWithEmailAndPassword` inicia sesión con la cuenta recién
+  /// creada, así que se usa una instancia secundaria de Firebase para que la
+  /// sesión del administrador en la app principal no cambie. El perfil se
+  /// escribe con la instancia principal (como administrador).
+  ///
+  /// No toca [isLoading] ni [error]: AuthWrapper los usa para la pantalla de
+  /// carga/inicio de sesión y cambiarlos sacaría al administrador de su panel.
+  ///
+  /// Devuelve `null` si todo salió bien, o un mensaje de error en español.
+  Future<String?> createUser(
+    String email,
+    String password,
+    String displayName,
+    UserRole role,
+  ) async {
+    const secondaryAppName = 'userCreation';
+    User? createdUser;
     try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
+      final secondaryApp = Firebase.apps.any((a) => a.name == secondaryAppName)
+          ? Firebase.app(secondaryAppName)
+          : await Firebase.initializeApp(
+              name: secondaryAppName,
+              options: Firebase.app().options,
+            );
+      final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
 
-      final userCredential = await _auth.createUserWithEmailAndPassword(
-        email: email.toLowerCase(),
+      final userCredential = await secondaryAuth.createUserWithEmailAndPassword(
+        email: email.trim().toLowerCase(),
         password: password,
       );
+      createdUser = userCredential.user!;
 
       final newUser = AppUser(
-        uid: userCredential.user!.uid,
-        email: email.toLowerCase(),
-        displayName: displayName,
+        uid: createdUser.uid,
+        email: email.trim().toLowerCase(),
+        displayName: displayName.trim(),
         role: role,
         isActive: true,
         createdAt: DateTime.now(),
       );
 
-      await _firestore.collection('users').doc(userCredential.user!.uid).set(newUser.toFirestore());
+      await _firestore
+          .collection('users')
+          .doc(createdUser.uid)
+          .set(newUser.toFirestore());
 
-      return true;
+      await secondaryAuth.signOut();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Error creating user: ${e.code} ${e.message}');
+      switch (e.code) {
+        case 'email-already-in-use':
+          return 'Ya existe una cuenta con ese email.';
+        case 'invalid-email':
+          return 'Formato de email inválido.';
+        case 'weak-password':
+          return 'La contraseña es muy débil (mínimo 6 caracteres).';
+        case 'operation-not-allowed':
+          return 'El inicio de sesión con email/contraseña no está habilitado en Firebase.';
+        default:
+          return 'Error creando usuario: ${e.message ?? e.code}';
+      }
     } catch (e) {
-      _error = 'Error creando usuario: $e';
       debugPrint('Error creating user: $e');
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+      // Si la cuenta se creó pero el perfil no se pudo guardar, se borra la
+      // cuenta para no dejar un usuario sin perfil que no podría entrar.
+      if (createdUser != null) {
+        try {
+          await createdUser.delete();
+        } catch (deleteError) {
+          debugPrint('Error deleting orphan user: $deleteError');
+        }
+      }
+      return 'Error creando usuario: $e';
     }
   }
 

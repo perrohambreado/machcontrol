@@ -1,11 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:machcontrol/models/authentication.dart';
+import 'package:machcontrol/screens/administrator/createuserscreen.dart';
 
 class AdminUsersTab extends StatefulWidget {
   final AppUser currentUser;
 
-  const AdminUsersTab({Key? key, required this.currentUser}) : super(key: key);
+  const AdminUsersTab({super.key, required this.currentUser});
 
   @override
   State<AdminUsersTab> createState() => _AdminUsersTabState();
@@ -77,7 +78,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       ),
     );
 
-    if (confirm != true) return;
+    if (confirm != true || !mounted) return;
 
     showCupertinoDialog(
       context: context,
@@ -88,9 +89,11 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     try {
       await _firestore.collection('users').doc(user.uid).update({'isActive': newStatus});
 
+      if (!mounted) return;
       Navigator.pop(context); // Cerrar loading
 
       await _loadUsers(); // recarga lista
+      if (!mounted) return;
 
       showCupertinoDialog(
         context: context,
@@ -103,9 +106,18 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       Navigator.pop(context); // Cerrar loading
       _showErrorDialog('Error al cambiar estado: $e');
     }
+  }
+
+  Future<void> _openCreateUser() async {
+    final created = await Navigator.push<bool>(
+      context,
+      CupertinoPageRoute(builder: (_) => const CreateUserScreen()),
+    );
+    if (created == true) await _loadUsers();
   }
 
   void _showUserProfile(AppUser user) {
@@ -133,10 +145,20 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
         middle: const Text('Gestión de Usuarios'),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          child: const Icon(CupertinoIcons.refresh),
-          onPressed: _loadUsers,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: _loadUsers,
+              child: const Icon(CupertinoIcons.refresh),
+            ),
+            CupertinoButton(
+              padding: const EdgeInsets.only(left: 12),
+              onPressed: _openCreateUser,
+              child: const Icon(CupertinoIcons.person_add),
+            ),
+          ],
         ),
       ),
       child: SafeArea(
@@ -219,7 +241,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.3),
+                  color: color.withValues(alpha: 0.3),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -242,7 +264,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: color.withOpacity(0.2),
+                        color: color.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -327,7 +349,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
 class UserProfileScreen extends StatelessWidget {
   final AppUser user;
 
-  const UserProfileScreen({Key? key, required this.user}) : super(key: key);
+  const UserProfileScreen({super.key, required this.user});
 
   Color _getUserRoleColor(UserRole role) {
     switch (role) {
@@ -389,7 +411,7 @@ class UserProfileScreen extends StatelessWidget {
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.2),
+                      color: color.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: Center(
