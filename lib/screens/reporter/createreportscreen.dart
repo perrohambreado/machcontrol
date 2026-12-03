@@ -324,7 +324,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     });
 
     try {
-      await _reportService.createReport(
+      final result = await _reportService.createReport(
         apoyoEnLinea: widget.machineData['machineName'],
         tipoFalla: selectedFailureType!,
         comentarioFalla: _comentarioController.text.trim(),
@@ -333,7 +333,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
       );
 
       if (mounted) {
-        _showSuccessDialog();
+        _showSuccessDialog(notificationWarning: result.notificationWarning);
       }
     } catch (e) {
       if (mounted) {
@@ -364,12 +364,16 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     );
   }
 
-  void _showSuccessDialog() {
+  void _showSuccessDialog({String? notificationWarning}) {
     showCupertinoDialog(
       context: context,
       builder: (context) => CupertinoAlertDialog(
         title: const Text('Éxito'),
-        content: const Text('Reporte enviado correctamente'),
+        content: Text(
+          notificationWarning == null
+              ? 'Reporte enviado correctamente'
+              : 'Reporte guardado, pero: $notificationWarning',
+        ),
         actions: [
           CupertinoDialogAction(
             child: const Text('OK'),

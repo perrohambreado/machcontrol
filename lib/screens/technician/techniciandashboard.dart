@@ -3,6 +3,7 @@ import 'package:machcontrol/models/authentication.dart';
 import 'package:machcontrol/screens/technician/profiletab.dart';
 import 'package:machcontrol/screens/technician/technicianhometab.dart';
 import 'package:machcontrol/screens/technician/technicianreportstab.dart';
+import '../../services/notificationservice.dart';
 import '../../services/reportservice.dart';
 
 class TechnicianDashboard extends StatefulWidget {
@@ -16,6 +17,15 @@ class TechnicianDashboard extends StatefulWidget {
 
 class _TechnicianDashboardState extends State<TechnicianDashboard> {
   final ReportService _reportService = ReportService();
+
+  @override
+  void initState() {
+    super.initState();
+    // Si la app se abrió tocando una notificación, mostrar ese reporte.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService().openPendingReport();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

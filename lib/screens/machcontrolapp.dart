@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import '../models/authentication.dart';
+import '../services/notificationservice.dart';
 import 'authwrapper.dart';
 
 class MachControlApp extends StatelessWidget {
@@ -10,14 +11,15 @@ class MachControlApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (context) => AuthService(),
-      child: const CupertinoApp(
+      child: CupertinoApp(
+        navigatorKey: NotificationService.navigatorKey,
         title: 'MachControl',
-        theme: CupertinoThemeData(
+        theme: const CupertinoThemeData(
           primaryColor: CupertinoColors.systemBlue,
           brightness: Brightness.light,
         ),
         debugShowCheckedModeBanner: false,
-        home: AuthWrapper(),
+        home: const AuthWrapper(),
       ),
     );
   }

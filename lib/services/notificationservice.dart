@@ -6,16 +6,26 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
+import '../firebase_options.dart';
+import '../widgets/reportdetailmodal.dart';
+import 'reportservice.dart';
+
+// Handler de mensajes con la app en segundo plano o cerrada.
+// Si el mensaje trae `notification`, Android/iOS ya muestran la notificación
+// del sistema; solo mostramos una local cuando el mensaje es de solo datos,
+// para no duplicarla.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   print('🔔 Mensaje en segundo plano: ${message.messageId}');
-  print('📱 Título: ${message.notification?.title}');
-  print('📝 Cuerpo: ${message.notification?.body}');
 
-  await _showBackgroundNotification(message);
+  if (message.notification == null && message.data.isNotEmpty) {
+    await _showBackgroundNotification(message);
+  }
 }
 
 Future<void> _showBackgroundNotification(RemoteMessage message) async {
@@ -34,15 +44,27 @@ Future<void> _showBackgroundNotification(RemoteMessage message) async {
 
   const NotificationDetails platformChannelSpecifics = NotificationDetails(
     android: androidPlatformChannelSpecifics,
+    iOS: DarwinNotificationDetails(),
   );
 
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
   FlutterLocalNotificationsPlugin();
 
+  await flutterLocalNotificationsPlugin.initialize(
+    const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+    ),
+  );
+
   await flutterLocalNotificationsPlugin.show(
     DateTime.now().millisecondsSinceEpoch.remainder(100000),
-    message.notification?.title ?? 'Nuevo Reporte',
-    message.notification?.body ?? 'Se ha creado un nuevo reporte',
+    message.data['_notificationTitle'] ?? 'Nuevo Reporte',
+    message.data['_notificationBody'] ?? 'Se ha creado un nuevo reporte',
     platformChannelSpecifics,
     payload: jsonEncode(message.data),
   );
@@ -55,6 +77,12 @@ class NotificationService {
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  /// Navigator de la app, para abrir un reporte al tocar una notificación.
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+  /// Reporte tocado antes de que la app estuviera lista para mostrarlo.
+  String? _pendingReportId;
 
   static const String _channelId = 'new_report';
   static const String _channelName = 'New Report';
@@ -94,14 +122,30 @@ class NotificationService {
     const AndroidInitializationSettings initializationSettingsAndroid =
     AndroidInitializationSettings('@mipmap/ic_launcher');
 
+    // Los permisos ya los pide FirebaseMessaging.requestPermission.
+    const DarwinInitializationSettings initializationSettingsDarwin =
+    DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+
     const InitializationSettings initializationSettings = InitializationSettings(
       android: initializationSettingsAndroid,
+      iOS: initializationSettingsDarwin,
     );
 
     await _localNotifications.initialize(
       initializationSettings,
       onDidReceiveNotificationResponse: _onNotificationTapped,
     );
+
+    // La app se abrió tocando una notificación local mientras estaba cerrada.
+    final launchDetails = await _localNotifications.getNotificationAppLaunchDetails();
+    final launchPayload = launchDetails?.notificationResponse?.payload;
+    if ((launchDetails?.didNotificationLaunchApp ?? false) && launchPayload != null) {
+      _handleNotificationPayload(launchPayload);
+    }
   }
 
   Future<void> _createNewReportChannel() async {
@@ -160,8 +204,7 @@ class NotificationService {
   }
 
   Future<void> _configureFCM() async {
-    // IMPORTANTE: Registrar el handler GLOBAL para background
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    // El handler de background se registra en main.dart.
 
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
@@ -181,6 +224,10 @@ class NotificationService {
     print('🔔 Mensaje en primer plano: ${message.messageId}');
     print('📱 Título: ${message.notification?.title}');
     print('📝 Cuerpo: ${message.notification?.body}');
+
+    // En iOS el sistema ya muestra el banner en primer plano
+    // (setForegroundNotificationPresentationOptions), así que no lo duplicamos.
+    if (Platform.isIOS && message.notification != null) return;
 
     await _showLocalNotification(
       title: message.notification?.title ?? 'Nuevo Reporte',
@@ -211,6 +258,7 @@ class NotificationService {
 
     const NotificationDetails platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
+      iOS: DarwinNotificationDetails(),
     );
 
     await _localNotifications.show(
@@ -239,12 +287,47 @@ class NotificationService {
   void _handleNotificationPayload(String payload) {
     try {
       final data = jsonDecode(payload);
-      final reportId = data['reportId'];
-      print('📱 Navegando al reporte: $reportId');
-      // Aquí implementarías la navegación
+      final reportId = data is Map ? data['reportId'] : null;
+      if (reportId is String && reportId.isNotEmpty) {
+        print('📱 Navegando al reporte: $reportId');
+        _openReport(reportId);
+      }
     } catch (e) {
       print('❌ Error manejando payload: $e');
     }
+  }
+
+  /// Muestra el detalle del reporte. Si la app todavía no tiene pantalla
+  /// (se abrió desde la notificación), lo guarda para [openPendingReport].
+  Future<void> _openReport(String reportId) async {
+    final context = navigatorKey.currentContext;
+    if (context == null) {
+      _pendingReportId = reportId;
+      return;
+    }
+
+    try {
+      final report = await ReportService().getReportById(reportId);
+      final currentContext = navigatorKey.currentContext;
+      if (report == null || currentContext == null || !currentContext.mounted) return;
+
+      await showCupertinoModalPopup(
+        context: currentContext,
+        builder: (context) => ReportDetailModal(report: report),
+      );
+    } catch (e) {
+      // Por ejemplo, si aún no hay sesión iniciada; se reintenta después.
+      _pendingReportId = reportId;
+      print('❌ No se pudo abrir el reporte $reportId: $e');
+    }
+  }
+
+  /// Llamar cuando ya hay sesión y pantalla principal (dashboard del técnico).
+  void openPendingReport() {
+    final reportId = _pendingReportId;
+    if (reportId == null) return;
+    _pendingReportId = null;
+    _openReport(reportId);
   }
 
   Future<void> subscribeTechnicianToNotifications(String technicianId) async {
@@ -288,7 +371,9 @@ class NotificationService {
     }
   }
 
-  Future<void> sendNewReportNotification({
+  /// Pide al backend que avise a los técnicos.
+  /// Devuelve `null` si se envió, o un mensaje para mostrar al usuario si no.
+  Future<String?> sendNewReportNotification({
     required String title,
     required String body,
     required String reportId,
@@ -310,17 +395,30 @@ class NotificationService {
           'machine': machine,
           'isMachineStopped': isMachineStopped.toString(),
         }),
-      );
+      ).timeout(const Duration(seconds: 20));
 
-      if (response.statusCode == 200) {
-        final result = jsonDecode(response.body);
-        print('✅ Notificación enviada: ${result['successCount']}/${result['totalTokens']} técnicos');
-      } else {
+      if (response.statusCode != 200) {
         print('❌ Error al enviar notificación: ${response.statusCode}');
         print('Respuesta: ${response.body}');
+        return 'No se pudo avisar a los técnicos (error ${response.statusCode}).';
       }
+
+      final result = jsonDecode(response.body);
+      final sent = (result['successCount'] as num?)?.toInt() ?? 0;
+      final total = (result['totalTokens'] as num?)?.toInt() ?? 0;
+      print('✅ Notificación enviada: $sent/$total técnicos');
+
+      if (total == 0) {
+        return 'No hay técnicos con notificaciones activas. '
+            'Pídeles que abran la app para registrar su dispositivo.';
+      }
+      if (sent == 0) {
+        return 'No se pudo entregar la notificación a ningún técnico.';
+      }
+      return null;
     } catch (e) {
       print('❌ Error de red al enviar notificación: $e');
+      return 'No se pudo avisar a los técnicos (sin conexión con el servidor).';
     }
   }
 
