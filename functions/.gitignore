@@ -1,0 +1,8 @@
+node_modules/
+*.local
+.env
+.env.*
+# Nunca subir credenciales
+service-account-key.json
+*-service-account*.json
+*firebase-adminsdk*.json

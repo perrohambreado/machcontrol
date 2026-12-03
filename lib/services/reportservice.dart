@@ -10,8 +10,9 @@ class ReportService {
   final Uuid _uuid = const Uuid();
   final NotificationService _notificationService = NotificationService();
 
-  // Crea un nuevo reporte
-  Future<String> createReport({
+  // Crea un nuevo reporte.
+  // `notificationWarning` es null si se avisó a los técnicos.
+  Future<({String reportId, String? notificationWarning})> createReport({
     required String apoyoEnLinea,
     required String tipoFalla,
     required String comentarioFalla,
@@ -40,7 +41,7 @@ class ReportService {
       await _firestore.collection('reports').doc(reportId).set(report.toMap());
 
       // Send notification to technicians about the new report
-      await _notificationService.sendNewReportNotification(
+      final notificationWarning = await _notificationService.sendNewReportNotification(
         title: 'Nuevo Reporte',
         body: 'Se ha creado un nuevo reporte',
         reportId: reportId,
@@ -49,7 +50,7 @@ class ReportService {
         isMachineStopped: maquinaDetenida,
       );
 
-      return reportId;
+      return (reportId: reportId, notificationWarning: notificationWarning);
     } catch (e) {
       throw Exception('Error creando reporte: $e');
     }
