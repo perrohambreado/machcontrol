@@ -67,7 +67,9 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       context: context,
       builder: (context) => CupertinoAlertDialog(
         title: Text(newStatus ? 'Activar Usuario' : 'Desactivar Usuario'),
-        content: Text('¿Seguro que quieres ${newStatus ? 'activar' : 'desactivar'} a ${user.displayName}?'),
+        content: Text(newStatus
+            ? '${user.displayName} podrá volver a iniciar sesión.'
+            : '${user.displayName} ya no podrá iniciar sesión ni recibirá notificaciones. Puedes reactivarlo cuando quieras.'),
         actions: [
           CupertinoDialogAction(child: const Text('Cancelar'), onPressed: () => Navigator.pop(context, false)),
           CupertinoDialogAction(
@@ -92,19 +94,8 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       if (!mounted) return;
       Navigator.pop(context); // Cerrar loading
 
-      await _loadUsers(); // recarga lista
-      if (!mounted) return;
-
-      showCupertinoDialog(
-        context: context,
-        builder: (_) => CupertinoAlertDialog(
-          title: const Text('Éxito'),
-          content: Text('Usuario ${newStatus ? 'activado' : 'desactivado'} correctamente'),
-          actions: [
-            CupertinoDialogAction(child: const Text('OK'), onPressed: () => Navigator.pop(context)),
-          ],
-        ),
-      );
+      // La tarjeta cambia de estado al recargar; no hace falta otro aviso.
+      await _loadUsers();
     } catch (e) {
       if (!mounted) return;
       Navigator.pop(context); // Cerrar loading
@@ -208,8 +199,14 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
               child: _isLoading
                   ? const Center(child: CupertinoActivityIndicator())
                   : _filteredUsers.isEmpty
-                  ? const Center(child: Text('No se encontraron usuarios'))
+                  ? const Center(
+                      child: Text(
+                        'No se encontraron usuarios',
+                        style: TextStyle(color: CupertinoColors.systemGrey),
+                      ),
+                    )
                   : ListView.builder(
+                padding: const EdgeInsets.only(bottom: 16),
                 itemCount: _filteredUsers.length,
                 itemBuilder: (_, i) => _buildUserCard(_filteredUsers[i]),
               ),
@@ -222,84 +219,149 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
 
   Widget _buildUserCard(AppUser user) {
     final color = _getUserRoleColor(user.role);
+    final isSelf = user.uid == widget.currentUser.uid;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: CupertinoColors.systemBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CupertinoColors.systemGrey4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // Avatar circular con icono
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.3),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Icon(
-                      _getUserRoleIcon(user.role),
-                      color: color,
-                      size: 28
-                  ),
-                ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showUserProfile(user),
+      child: Opacity(
+        // Los usuarios desactivados se ven atenuados para distinguirlos rápido.
+        opacity: user.isActive ? 1 : 0.6,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+          decoration: BoxDecoration(
+            color: CupertinoColors.systemBackground,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: CupertinoColors.systemGrey5),
+            boxShadow: [
+              BoxShadow(
+                color: CupertinoColors.black.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(user.displayName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 4),
-                    Text(user.email, style: const TextStyle(color: CupertinoColors.systemGrey)),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        _getUserRoleText(user.role),
-                        style: TextStyle(color: color, fontWeight: FontWeight.w600),
-                      ),
-                    )
-                  ],
-                ),
-              ),
-              CupertinoButton(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                color: user.isActive ? CupertinoColors.systemRed : CupertinoColors.systemGreen,
-                borderRadius: BorderRadius.circular(8),
-                child: Text(user.isActive ? 'Desactivar' : 'Activar'),
-                onPressed: () => _toggleUserStatus(user),
-              )
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(CupertinoIcons.calendar, size: 16, color: CupertinoColors.systemGrey),
-              const SizedBox(width: 8),
-              Text(
-                'Registrado: ${_formatDate(user.createdAt)}',
-                style: const TextStyle(color: CupertinoColors.systemGrey, fontSize: 12),
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(_getUserRoleIcon(user.role), color: color, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isSelf ? '${user.displayName} (tú)' : user.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          user.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: CupertinoColors.systemGrey, fontSize: 14),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            _buildChip(_getUserRoleText(user.role), color),
+                            _buildChip(
+                              user.isActive ? 'Activo' : 'Inactivo',
+                              user.isActive ? CupertinoColors.systemGreen : CupertinoColors.systemGrey,
+                              icon: user.isActive
+                                  ? CupertinoIcons.check_mark_circled_solid
+                                  : CupertinoIcons.pause_circle_fill,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(CupertinoIcons.chevron_right, size: 18, color: CupertinoColors.systemGrey3),
+                ],
               ),
-              const Spacer(),
-              CupertinoButton(
-                padding: EdgeInsets.zero,
-                child: const Text('Ver Perfil'),
-                onPressed: () => _showUserProfile(user),
+              const SizedBox(height: 10),
+              Container(height: 1, color: CupertinoColors.systemGrey6),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(CupertinoIcons.calendar, size: 14, color: CupertinoColors.systemGrey),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Desde ${_formatDate(user.createdAt)}',
+                    style: const TextStyle(color: CupertinoColors.systemGrey, fontSize: 13),
+                  ),
+                  const Spacer(),
+                  // Un administrador no puede desactivarse a sí mismo (perdería
+                  // el acceso), así que su propia tarjeta no lleva el botón.
+                  if (!isSelf) _buildStatusButton(user),
+                ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChip(String text, Color color, {IconData? icon}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 4),
+          ],
+          Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  /// Botón suave (fondo tenue y texto del mismo color) en lugar de un botón
+  /// rojo sólido: se lee bien y no compite con el resto de la tarjeta.
+  Widget _buildStatusButton(AppUser user) {
+    final deactivate = user.isActive;
+    final color = deactivate ? CupertinoColors.systemRed : CupertinoColors.systemGreen;
+    return CupertinoButton(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      minimumSize: const Size(0, 32),
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(8),
+      onPressed: () => _toggleUserStatus(user),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            deactivate ? CupertinoIcons.person_crop_circle_badge_xmark : CupertinoIcons.person_crop_circle_badge_checkmark,
+            size: 16,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            deactivate ? 'Desactivar' : 'Activar',
+            style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w600),
           ),
         ],
       ),

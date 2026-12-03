@@ -102,9 +102,31 @@ function isTokenInvalid(error) {
   ].includes(error.code);
 }
 
+// Arma el texto de la notificación a partir de los datos del reporte, para
+// que el técnico vea de un vistazo qué máquina es y si está detenida.
+// Se hace aquí (y no solo en la app) para que el texto sea el mismo aunque
+// el reportero tenga una versión vieja de la app.
+function buildReportNotification({ machine, isMachineStopped, reportType }) {
+  const machineName = String(machine ?? "").trim() || "Máquina sin nombre";
+  const critical = String(isMachineStopped) === "true";
+  const failure = String(reportType ?? "").trim();
+
+  const title = critical
+    ? `🔴 CRÍTICO: ${machineName} detenida`
+    : `Nuevo reporte: ${machineName}`;
+
+  const status = critical ? "Máquina detenida" : "No crítico";
+  const body = failure
+    ? `${failure} · ${status}. Toca para ver el reporte.`
+    : `${status}. Toca para ver el reporte.`;
+
+  return { title, body };
+}
+
 // Enviar notificación de reporte
 app.post("/send-report-notification", async (req, res) => {
-  const { title, body, reportId, reportType, machine, isMachineStopped } = req.body;
+  const { reportId, reportType, machine, isMachineStopped } = req.body;
+  const { title, body } = buildReportNotification({ machine, isMachineStopped, reportType });
 
   try {
     const db = admin.firestore();

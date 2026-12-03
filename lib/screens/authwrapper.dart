@@ -94,8 +94,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
     return Consumer<AuthService>(
       builder: (context, authService, child) {
-        // Show loading screen during authentication state changes
-        if (authService.isLoading) {
+        // Pantalla de carga solo mientras se carga el perfil. Durante el
+        // inicio de sesión se queda la pantalla de login (con su indicador)
+        // para que pueda mostrar los mensajes de error.
+        if (authService.isLoadingProfile) {
           return const CupertinoPageScaffold(
             backgroundColor: CupertinoColors.systemGroupedBackground,
             child: Center(
@@ -115,15 +117,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
               ),
             ),
           );
-        }
-
-        // Check for authentication errors
-        if (authService.error != null) {
-          // Clear error and show sign in screen
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            authService.clearError();
-          });
-          return const SignInScreen();
         }
 
         // Show appropriate screen based on authentication state

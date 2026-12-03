@@ -64,7 +64,7 @@ Future<void> _showBackgroundNotification(RemoteMessage message) async {
   await flutterLocalNotificationsPlugin.show(
     DateTime.now().millisecondsSinceEpoch.remainder(100000),
     message.data['_notificationTitle'] ?? 'Nuevo Reporte',
-    message.data['_notificationBody'] ?? 'Se ha creado un nuevo reporte',
+    message.data['_notificationBody'] ?? 'Toca para ver el reporte.',
     platformChannelSpecifics,
     payload: jsonEncode(message.data),
   );
@@ -231,7 +231,7 @@ class NotificationService {
 
     await _showLocalNotification(
       title: message.notification?.title ?? 'Nuevo Reporte',
-      body: message.notification?.body ?? 'Se ha creado un nuevo reporte',
+      body: message.notification?.body ?? 'Toca para ver el reporte.',
       payload: jsonEncode(message.data),
     );
   }

@@ -60,10 +60,20 @@ class AuthService extends ChangeNotifier {
 
   AppUser? _currentUser;
   bool _isLoading = false;
+  bool _isLoadingProfile = false;
   String? _error;
 
   AppUser? get currentUser => _currentUser;
+
+  /// Hay una acción en curso (iniciar sesión, recuperar contraseña...).
+  /// La usa la pantalla de inicio de sesión para su indicador.
   bool get isLoading => _isLoading;
+
+  /// Se está cargando el perfil de Firestore tras autenticarse. AuthWrapper
+  /// muestra la pantalla de carga solo en este caso, para no desmontar la
+  /// pantalla de inicio de sesión mientras se valida la contraseña (eso hacía
+  /// que los mensajes de error nunca se vieran).
+  bool get isLoadingProfile => _isLoadingProfile;
   String? get error => _error;
   bool get isSignedIn => _currentUser != null;
 
@@ -82,8 +92,7 @@ class AuthService extends ChangeNotifier {
 
   Future<void> _loadUserProfile(User user) async {
     try {
-      _isLoading = true;
-      _error = null;
+      _isLoadingProfile = true;
       notifyListeners();
 
       final doc = await _firestore.collection('users').doc(user.uid).get();
@@ -93,7 +102,7 @@ class AuthService extends ChangeNotifier {
 
         if (!_currentUser!.isActive) {
           await signOut();
-          _error = 'Cuenta no activa. Contacta al administrador';
+          _error = 'Tu cuenta está desactivada. Pide a un administrador que la active.';
           return;
         }
 
@@ -102,13 +111,14 @@ class AuthService extends ChangeNotifier {
         });
       } else {
         await signOut();
-        _error = 'Perfil de usuario no encontrado. Contacta al administrador.';
+        _error = 'Tu cuenta no tiene un perfil asignado. Contacta al administrador.';
       }
     } catch (e) {
-      _error = 'Error cargando perfil de usuario: $e';
       debugPrint('Error loading user profile: $e');
+      await signOut();
+      _error = 'No se pudo cargar tu perfil. Revisa tu conexión e intenta de nuevo.';
     } finally {
-      _isLoading = false;
+      _isLoadingProfile = false;
       notifyListeners();
     }
   }
@@ -205,35 +215,45 @@ class AuthService extends ChangeNotifier {
       );
 
       return true;
+    } on FirebaseAuthException catch (e) {
+      _error = _signInErrorMessage(e.code);
+      debugPrint('Error signing in: ${e.code} ${e.message}');
+      return false;
     } catch (e) {
-      if (e is FirebaseAuthException) {
-        switch (e.code) {
-          case 'user-not-found':
-            _error = 'Email no encontrado. Contacta al administrador.';
-            break;
-          case 'wrong-password':
-            _error = 'Contraseña incorrecta.';
-            break;
-          case 'invalid-email':
-            _error = 'Formato de email inválido.';
-            break;
-          case 'user-disabled':
-            _error = 'Cuenta deshabilitada.';
-            break;
-          case 'too-many-requests':
-            _error = 'Demasiados intentos fallidos. Intenta más tarde.';
-            break;
-          default:
-            _error = 'Error al iniciar sesión. Intenta nuevamente.';
-        }
-      } else {
-        _error = 'Error al iniciar sesión: $e';
-      }
+      _error = 'No se pudo iniciar sesión. Intenta de nuevo.';
       debugPrint('Error signing in: $e');
       return false;
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Traduce los códigos de Firebase Auth a mensajes claros en español.
+  ///
+  /// Con la protección contra enumeración de correos (activa por defecto en
+  /// proyectos nuevos) Firebase devuelve `invalid-credential` tanto si el
+  /// correo no existe como si la contraseña es incorrecta, así que ese caso
+  /// cubre ambos.
+  static String _signInErrorMessage(String code) {
+    switch (code) {
+      case 'invalid-credential':
+      case 'INVALID_LOGIN_CREDENTIALS':
+        return 'Correo o contraseña incorrectos. Revisa tus datos e intenta de nuevo.';
+      case 'wrong-password':
+        return 'La contraseña es incorrecta.';
+      case 'user-not-found':
+        return 'No existe una cuenta con este correo. Pide a un administrador que te dé de alta.';
+      case 'invalid-email':
+        return 'El correo no tiene un formato válido.';
+      case 'user-disabled':
+        return 'Tu cuenta está desactivada. Pide a un administrador que la active.';
+      case 'too-many-requests':
+        return 'Demasiados intentos fallidos. Espera unos minutos o restablece tu contraseña.';
+      case 'network-request-failed':
+        return 'Sin conexión a internet. Revisa tu red e intenta de nuevo.';
+      default:
+        return 'No se pudo iniciar sesión ($code). Intenta de nuevo.';
     }
   }
 
@@ -296,7 +316,10 @@ class AuthService extends ChangeNotifier {
             _error = 'Email no encontrado.';
             break;
           case 'invalid-email':
-            _error = 'Formato de email inválido.';
+            _error = 'El correo no tiene un formato válido.';
+            break;
+          case 'network-request-failed':
+            _error = 'Sin conexión a internet. Revisa tu red e intenta de nuevo.';
             break;
           default:
             _error = 'Error enviando email de recuperación.';

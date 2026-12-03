@@ -17,6 +17,10 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _obscurePassword = true;
   bool _showForgotPassword = false;
 
+  /// Error de validación local (campos vacíos). Los errores de Firebase
+  /// vienen de [AuthService.error].
+  String? _localError;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -27,62 +31,112 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   void _signIn() async {
+    final authService = context.read<AuthService>();
+    authService.clearError();
+
     if (_emailController.text.trim().isEmpty) {
-      _showAlert('Ingresa tu correo');
+      setState(() => _localError = 'Ingresa tu correo.');
       return;
     }
 
     if (_passwordController.text.isEmpty) {
-      _showAlert('Ingresa tu contraseña');
+      setState(() => _localError = 'Ingresa tu contraseña.');
       return;
     }
 
-    final authService = context.read<AuthService>();
-    final success = await authService.signInWithEmailPassword(
+    setState(() => _localError = null);
+    // Si falla, AuthService.error se muestra en el recuadro rojo del formulario.
+    await authService.signInWithEmailPassword(
       _emailController.text.trim(),
       _passwordController.text,
     );
-
-    if (!success && authService.error != null) {
-      _showAlert(authService.error!);
-    }
   }
 
   void _sendPasswordReset() async {
+    final authService = context.read<AuthService>();
+    authService.clearError();
+
     if (_emailController.text.trim().isEmpty) {
-      _showAlert('Por favor, introduce primero tu dirección de correo electrónico.');
+      setState(() => _localError = 'Ingresa primero tu correo.');
       return;
     }
 
-    final authService = context.read<AuthService>();
+    setState(() => _localError = null);
     final success = await authService.resetPassword(_emailController.text.trim());
 
-    if (success) {
-      _showAlert('¡Correo de restablecimiento de contraseña enviado! Revisa tu correo.');
+    if (success && mounted) {
+      _showInfo(
+        'Correo enviado',
+        'Si existe una cuenta con ese correo, te llegará un enlace para restablecer tu contraseña.',
+      );
       setState(() {
         _showForgotPassword = false;
       });
-    } else if (authService.error != null) {
-      _showAlert(authService.error!);
     }
   }
 
-  void _showAlert(String message) {
-    if (mounted) {
-      showCupertinoDialog(
-        context: context,
-        builder: (context) => CupertinoAlertDialog(
-          title: Text('Error'),
-          content: Text(message),
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => Navigator.pop(context),
-              child: Text('OK'),
+  /// Quita los mensajes de error en cuanto el usuario corrige los campos.
+  void _clearErrors() {
+    final authService = context.read<AuthService>();
+    if (_localError != null) setState(() => _localError = null);
+    if (authService.error != null) authService.clearError();
+  }
+
+  void _showInfo(String title, String message) {
+    showCupertinoDialog(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(String? message) {
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: CupertinoColors.systemRed.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: CupertinoColors.systemRed.withValues(alpha: 0.3),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: Icon(
+                CupertinoIcons.exclamationmark_circle_fill,
+                color: CupertinoColors.systemRed,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: CupertinoColors.systemRed,
+                  fontSize: 14,
+                ),
+              ),
             ),
           ],
         ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -178,6 +232,7 @@ class _SignInScreenState extends State<SignInScreen> {
               textInputAction: TextInputAction.next,
               autocorrect: false,
               enabled: !authService.isLoading,
+              onChanged: (_) => _clearErrors(),
               onSubmitted: (_) => _passwordFocus.requestFocus(),
               decoration: BoxDecoration(
                 color: CupertinoColors.tertiarySystemFill,
@@ -195,6 +250,7 @@ class _SignInScreenState extends State<SignInScreen> {
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               enabled: !authService.isLoading,
+              onChanged: (_) => _clearErrors(),
               onSubmitted: (_) => _signIn(),
               decoration: BoxDecoration(
                 color: CupertinoColors.tertiarySystemFill,
@@ -221,6 +277,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
               ),
             ),
+            _buildErrorBanner(_localError ?? authService.error),
             const SizedBox(height: 24),
 
             // Sign In Button
@@ -241,6 +298,7 @@ class _SignInScreenState extends State<SignInScreen> {
               onPressed: authService.isLoading ? null : () {
                 setState(() {
                   _showForgotPassword = true;
+                  _localError = null;
                 });
                 authService.clearError();
               },
@@ -250,38 +308,6 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
             ),
 
-            if (authService.error != null) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: CupertinoColors.systemRed.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: CupertinoColors.systemRed.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      CupertinoIcons.exclamationmark_triangle_fill,
-                      color: CupertinoColors.systemRed,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        authService.error!,
-                        style: const TextStyle(
-                          color: CupertinoColors.systemRed,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ],
         );
       },
@@ -327,6 +353,7 @@ class _SignInScreenState extends State<SignInScreen> {
               textInputAction: TextInputAction.done,
               autocorrect: false,
               enabled: !authService.isLoading,
+              onChanged: (_) => _clearErrors(),
               onSubmitted: (_) => _sendPasswordReset(),
               decoration: BoxDecoration(
                 color: CupertinoColors.tertiarySystemFill,
@@ -334,6 +361,7 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
               padding: const EdgeInsets.all(16),
             ),
+            _buildErrorBanner(_localError ?? authService.error),
             const SizedBox(height: 24),
 
             // Send Reset Button
@@ -354,44 +382,13 @@ class _SignInScreenState extends State<SignInScreen> {
               onPressed: authService.isLoading ? null : () {
                 setState(() {
                   _showForgotPassword = false;
+                  _localError = null;
                 });
                 authService.clearError();
               },
               child: const Text('Volver a iniciar sesión'),
             ),
 
-            if (authService.error != null) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: CupertinoColors.systemRed.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: CupertinoColors.systemRed.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      CupertinoIcons.exclamationmark_triangle_fill,
-                      color: CupertinoColors.systemRed,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        authService.error!,
-                        style: const TextStyle(
-                          color: CupertinoColors.systemRed,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ],
         );
       },
